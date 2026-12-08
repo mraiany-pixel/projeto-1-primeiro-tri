@@ -3,24 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>F1 Turbo GP</title>
+  <title>RB F1 Hardcore GP</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>🏎️ F1 TURBO GP</h1>
-      <button id="btnSom" title="Ligar/Desligar Som">🔊 Som: ON</button>
+      <div class="logo-titulo">
+        <span class="tag-rb">RB</span>
+        <h1>HARDCORE GP</h1>
+      </div>
+      <button id="btnSom" title="Ligar/Desligar Som">🔊 ON</button>
     </header>
 
     <div class="hud">
       <div class="stat">PONTOS<br><strong id="pontos">0</strong></div>
-      <div class="stat">VELOCIDADE<br><strong id="velocidade">210 km/h</strong></div>
+      <div class="stat destaque-vel">VELOCIDADE<br><strong id="velocidade">280 km/h</strong></div>
       <div class="stat">RECORDE<br><strong id="recorde">0</strong></div>
     </div>
 
     <div class="drs-container">
-      <span>ENERGIA DRS (Segure ⬆️)</span>
+      <div class="drs-header">
+        <span>ENERGIA DRS (Segure ⬆️)</span>
+        <span id="drsStatus">PRONTO</span>
+      </div>
       <div class="drs-barra-fundo">
         <div id="drsBarra"></div>
       </div>
@@ -29,35 +35,36 @@
     <div class="canvas-wrapper">
       <canvas id="pista" width="420" height="600"></canvas>
       
-      <!-- Tela Inicial / Seleção de Carro -->
+      <!-- Tela Inicial -->
       <div id="telaInicio" class="overlay">
-        <h2>ESCOLHA SUA EQUIPE</h2>
+        <div class="badge-pro">MODO EXTREMO</div>
+        <h2>ESCOLHA SUA PINTURA</h2>
         <div class="cores">
-          <button class="cor-btn ativo" data-cor="#e10600" style="background:#e10600" title="Vermelho"></button>
-          <button class="cor-btn" data-cor="#006f62" style="background:#006f62" title="Verde"></button>
-          <button class="cor-btn" data-cor="#1e41ff" style="background:#1e41ff" title="Azul"></button>
-          <button class="cor-btn" data-cor="#ff8700" style="background:#ff8700" title="Laranja"></button>
+          <button class="cor-btn ativo" data-equipe="rb" style="background: linear-gradient(135deg, #060b28 55%, #e10600 55%)" title="RB Racing"></button>
+          <button class="cor-btn" data-equipe="vcarb" style="background: linear-gradient(135deg, #1634cb 55%, #ffffff 55%)" title="VCARB"></button>
+          <button class="cor-btn" data-equipe="ferrari" style="background: linear-gradient(135deg, #dc0000 65%, #ffeb3b 65%)" title="Scuderia"></button>
+          <button class="cor-btn" data-equipe="neon" style="background: linear-gradient(135deg, #00e676 65%, #00e5ff 65%)" title="Neon GP"></button>
         </div>
-        <button id="btnIniciar" class="btn-principal">LARGAR! 🏁</button>
-        <p class="dica">Setas ⬅️ ➡️ para desviar • ⬆️ para ativar DRS</p>
+        <button id="btnIniciar" class="btn-principal">LARGAR NO MODO HARD 🏁</button>
+        <p class="dica">⬅️ ➡️ Desviar • ⬆️ DRS • Rivais mudam de faixa!</p>
       </div>
 
       <!-- Tela de Game Over -->
       <div id="telaFim" class="overlay escondido">
-        <h2 class="titulo-batida">BATIDA! 💥</h2>
-        <p id="resumoFinal">Você fez 0 pontos</p>
-        <button id="btnReiniciar" class="btn-principal">CORRER DE NOVO 🔄</button>
+        <div class="badge-pro bandeira-vermelha">RED FLAG - BATIDA</div>
+        <h2 class="titulo-batida">FIM DE JOGO! 💥</h2>
+        <p id="resumoFinal">Você marcou 0 pontos</p>
+        <button id="btnReiniciar" class="btn-principal">TENTAR NOVAMENTE 🔄</button>
       </div>
     </div>
 
-    <!-- Controles para Celular -->
+    <!-- Controles Mobile -->
     <div class="controles-mobile">
       <button id="btnEsq">⬅️</button>
-      <button id="btnDrs">🔥 DRS</button>
+      <button id="btnDrs">⚡ DRS</button>
       <button id="btnDir">➡️</button>
     </div>
   </div>
   <script src="script.js"></script>
 </body>
 </html>
-
