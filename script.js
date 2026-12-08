@@ -1,20 +1,72 @@
 const canvas = document.getElementById('pista');
 const ctx = canvas.getContext('2d');
 
+const elHudPiloto = document.getElementById('hudPiloto');
 const elPontos = document.getElementById('pontos');
 const elVelocidade = document.getElementById('velocidade');
 const elRecorde = document.getElementById('recorde');
 const elDrsBarra = document.getElementById('drsBarra');
 const elDrsStatus = document.getElementById('drsStatus');
+
+const inputNome = document.getElementById('inputNome');
 const telaInicio = document.getElementById('telaInicio');
 const telaFim = document.getElementById('telaFim');
 const resumoFinal = document.getElementById('resumoFinal');
 const btnSom = document.getElementById('btnSom');
 
-let recorde = Number(localStorage.getItem('f1_hardcore_recorde')) || 0;
+const nomeSalvo = localStorage.getItem('f1_piloto_nome') || '';
+inputNome.value = nomeSalvo;
+elHudPiloto.textContent = nomeSalvo || 'PILOTO';
+
+let recorde = Number(localStorage.getItem('f1_grid_recorde')) || 0;
 elRecorde.textContent = recorde;
 
-// Equipes e Pinturas
+// Configurações de cada dificuldade
+const CONFIG_DIFICULDADE = {
+  facil: {
+    label: 'FÁCIL',
+    velInicial: 6.2,
+    incrementoVel: 0.08,
+    velLateral: 8.5,
+    drsBoost: 4.0,
+    spawnBase: 86,
+    spawnMinimo: 42,
+    chanceMoverFaixa: 0.0,
+    velLateralRival: 0,
+    multiplicadorPontos: 1,
+    kmhBase: 195
+  },
+  medio: {
+    label: 'MÉDIO',
+    velInicial: 9.2,
+    incrementoVel: 0.16,
+    velLateral: 9.5,
+    drsBoost: 5.5,
+    spawnBase: 62,
+    spawnMinimo: 25,
+    chanceMoverFaixa: 0.35,
+    velLateralRival: 0.85,
+    multiplicadorPontos: 1.5,
+    kmhBase: 225
+  },
+  dificil: {
+    label: 'DIFÍCIL',
+    velInicial: 12.2,
+    incrementoVel: 0.26,
+    velLateral: 10.8,
+    drsBoost: 7.0,
+    spawnBase: 44,
+    spawnMinimo: 16,
+    chanceMoverFaixa: 0.72,
+    velLateralRival: 1.75,
+    multiplicadorPontos: 2.2,
+    kmhBase: 255
+  }
+};
+
+let dificuldadeAtualKey = 'medio';
+let difConfig = CONFIG_DIFICULDADE[dificuldadeAtualKey];
+
 const equipes = {
   rb: { base: '#060b28', detalhe: '#ff1744', bico: '#ffea00', capacete: '#ffea00' },
   vcarb: { base: '#1634cb', detalhe: '#ffffff', bico: '#ff1744', capacete: '#ffffff' },
@@ -40,7 +92,7 @@ function iniciarAudio() {
     oscMotor = audioCtx.createOscillator();
     gainMotor = audioCtx.createGain();
     oscMotor.type = 'sawtooth';
-    oscMotor.frequency.value = 90;
+    oscMotor.frequency.value = 80;
     gainMotor.gain.value = 0.04;
     oscMotor.connect(gainMotor);
     gainMotor.connect(audioCtx.destination);
@@ -54,9 +106,9 @@ function atualizarSomMotor(vel, drsLigado) {
     gainMotor.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
     return;
   }
-  const freqBase = 80 + vel * 11 + (drsLigado ? 60 : 0);
-  oscMotor.frequency.setTargetAtTime(freqBase, audioCtx.currentTime, 0.03);
-  gainMotor.gain.setTargetAtTime(0.045, audioCtx.currentTime, 0.03);
+  const freqBase = 70 + vel * 10 + (drsLigado ? 55 : 0);
+  oscMotor.frequency.setTargetAtTime(freqBase, audioCtx.currentTime, 0.04);
+  gainMotor.gain.setTargetAtTime(0.045, audioCtx.currentTime, 0.04);
 }
 
 function tocarEfeito(tipo) {
@@ -68,20 +120,20 @@ function tocarEfeito(tipo) {
 
   if (tipo === 'bateria') {
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.14);
+    osc.frequency.setValueAtTime(580, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1150, audioCtx.currentTime + 0.14);
     gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
     osc.start();
     osc.stop(audioCtx.currentTime + 0.14);
   } else if (tipo === 'batida') {
     osc.type = 'square';
-    osc.frequency.setValueAtTime(130, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.4);
-    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.frequency.setValueAtTime(125, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(22, audioCtx.currentTime + 0.38);
+    gain.gain.setValueAtTime(0.19, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.38);
     osc.start();
-    osc.stop(audioCtx.currentTime + 0.4);
+    osc.stop(audioCtx.currentTime + 0.38);
   }
 }
 
@@ -90,49 +142,84 @@ btnSom.addEventListener('click', () => {
   btnSom.textContent = somAtivo ? '🔊 ON' : '🔇 OFF';
 });
 
-// Variáveis de Jogo (Modo Hardcore)
+// Estado do Jogo
 let jogando = false;
 let pontos = 0;
-let velocidadeBase = 9.8; // Começa ainda mais rápido!
-let energiaDrs = 65;
+let velocidadeBase = difConfig.velInicial;
+let energiaDrs = 70;
 let deslocamentoFaixa = 0;
 let tremorTela = 0;
 let frames = 0;
+let nomePiloto = nomeSalvo.trim() || 'PILOTO';
 
 const jogador = {
   x: 189,
   y: 480,
   largura: 42,
   altura: 84,
-  velLateral: 10.0
+  velLateral: difConfig.velLateral
 };
 
 let rivais = [];
 let baterias = [];
 let particulas = [];
 
-// Lista diversificada de cores vibrantes e variadas para os rivais
 const pinturasRivais = [
-  { base: '#ff1744', detalhe: '#ffffff', bico: '#ffea00', capacete: '#ffffff' }, // Vermelho F1
-  { base: '#00e5ff', detalhe: '#060b28', bico: '#ffffff', capacete: '#060b28' }, // Azul Ciano
-  { base: '#ffea00', detalhe: '#111111', bico: '#ff1744', capacete: '#111111' }, // Amarelo Ouro
-  { base: '#7c4dff', detalhe: '#00e5ff', bico: '#ffea00', capacete: '#ffffff' }, // Roxo Neon
-  { base: '#00e676', detalhe: '#111111', bico: '#ffffff', capacete: '#111111' }, // Verde Limão
-  { base: '#ff9100', detalhe: '#ffffff', bico: '#111111', capacete: '#ffffff' }  // Laranja Elétrico
+  { base: '#ff1744', detalhe: '#ffffff', bico: '#ffea00', capacete: '#ffffff' },
+  { base: '#00e5ff', detalhe: '#060b28', bico: '#ffffff', capacete: '#060b28' },
+  { base: '#ffea00', detalhe: '#111111', bico: '#ff1744', capacete: '#111111' },
+  { base: '#7c4dff', detalhe: '#00e5ff', bico: '#ffea00', capacete: '#ffffff' },
+  { base: '#00e676', detalhe: '#111111', bico: '#ffffff', capacete: '#111111' },
+  { base: '#ff9100', detalhe: '#ffffff', bico: '#111111', capacete: '#ffffff' }
 ];
 
+// Atualiza nome ao digitar
+inputNome.addEventListener('input', () => {
+  const texto = inputNome.value.trim();
+  nomePiloto = texto || 'PILOTO';
+  elHudPiloto.textContent = nomePiloto.toUpperCase();
+  localStorage.setItem('f1_piloto_nome', texto);
+});
+
+// Seleção de Equipe
 document.querySelectorAll('.cor-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.cor-btn').forEach((b) => b.classList.remove('ativo'));
     btn.classList.add('ativo');
     equipeAtual = equipes[btn.dataset.equipe];
-    desenharCenaInicial();
+    if (!jogando) desenharCenaInicial();
   });
 });
 
+// Botões de Dificuldade na Página Inicial
+document.querySelectorAll('.btn-dif').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const chave = btn.dataset.dif;
+    iniciarComDificuldade(chave);
+  });
+});
+
+document.getElementById('btnReiniciar').addEventListener('click', () => {
+  iniciarComDificuldade(dificuldadeAtualKey);
+});
+
+document.getElementById('btnMenu').addEventListener('click', () => {
+  jogando = false;
+  atualizarSomMotor(0, false);
+  telaFim.classList.add('escondido');
+  telaInicio.classList.remove('escondido');
+  rivais = [];
+  baterias = [];
+  particulas = [];
+  jogador.x = 189;
+  desenharCenaInicial();
+});
+
+// Controles
 const teclas = { ArrowLeft: false, ArrowRight: false, ArrowUp: false };
 
 document.addEventListener('keydown', (e) => {
+  if (document.activeElement === inputNome) return;
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') teclas.ArrowLeft = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') teclas.ArrowRight = true;
   if (e.code === 'ArrowUp' || e.code === 'KeyW') teclas.ArrowUp = true;
@@ -161,23 +248,20 @@ function criarParticula(x, y, cor, velX, velY, vida) {
 function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.save();
 
-  // Sombra
   ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
   ctx.beginPath();
   ctx.roundRect(x + 3, y + 6, w, h, 10);
   ctx.fill();
 
-  // Fogo do DRS
   if (ehJogador && drsAtivo) {
     ctx.fillStyle = Math.random() > 0.4 ? '#ff1744' : '#ffea00';
     ctx.beginPath();
     ctx.moveTo(x + w / 2 - 5, y + h);
-    ctx.lineTo(x + w / 2, y + h + 25 + Math.random() * 15);
+    ctx.lineTo(x + w / 2, y + h + 24 + Math.random() * 14);
     ctx.lineTo(x + w / 2 + 5, y + h);
     ctx.fill();
   }
 
-  // Pneus
   ctx.fillStyle = '#0b0d12';
   ctx.beginPath();
   ctx.roundRect(x - 5, y + 12, 8, 18, 2);
@@ -186,12 +270,10 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.roundRect(x + w - 3, y + h - 28, 9, 21, 2);
   ctx.fill();
 
-  // Faixa do pneu
   ctx.fillStyle = '#ff1744';
   ctx.fillRect(x - 5, y + 20, 8, 2);
   ctx.fillRect(x + w - 3, y + 20, 8, 2);
 
-  // Asa Dianteira
   ctx.fillStyle = '#111318';
   ctx.beginPath();
   ctx.moveTo(x, y + 8);
@@ -206,7 +288,6 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.fillRect(x, y + 7, 4, 6);
   ctx.fillRect(x + w - 4, y + 7, 4, 6);
 
-  // Chassi
   ctx.fillStyle = pintura.base;
   ctx.beginPath();
   ctx.moveTo(x + w / 2, y + 3);
@@ -219,7 +300,6 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.closePath();
   ctx.fill();
 
-  // Bico
   ctx.fillStyle = pintura.bico;
   ctx.beginPath();
   ctx.moveTo(x + w / 2, y + 3);
@@ -228,12 +308,10 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.closePath();
   ctx.fill();
 
-  // Detalhes laterais
   ctx.fillStyle = pintura.detalhe;
   ctx.fillRect(x + 7, y + 33, 3.5, 24);
   ctx.fillRect(x + w - 10.5, y + 33, 3.5, 24);
 
-  // Cockpit
   ctx.fillStyle = '#05070a';
   ctx.beginPath();
   ctx.ellipse(x + w / 2, y + 42, 6, 9, 0, 0, Math.PI * 2);
@@ -244,7 +322,6 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.arc(x + w / 2, y + 41, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Asa Traseira
   ctx.fillStyle = '#111318';
   const alturaAsa = drsAtivo && ehJogador ? 5 : 9;
   ctx.fillRect(x + 3, y + h - 10, w - 6, alturaAsa);
@@ -252,7 +329,6 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.fillRect(x + 3, y + h - 10, 3, 10);
   ctx.fillRect(x + w - 6, y + h - 10, 3, 10);
 
-  // Luz traseira piscando
   if (Math.floor(frames / 5) % 2 === 0) {
     ctx.fillStyle = '#ff1744';
     ctx.fillRect(x + w / 2 - 2, y + h - 2, 4, 3);
@@ -292,7 +368,7 @@ function desenharBateria(b) {
   ctx.roundRect(b.x, b.y, b.largura, b.altura, 6);
   ctx.fill();
 
-  ctx.fillStyle = '#060408';
+  ctx.fillStyle = '#050711';
   ctx.font = 'bold 14px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('⚡', b.x + b.largura / 2, b.y + 19);
@@ -309,24 +385,31 @@ function colidiu(a, b) {
   );
 }
 
-function iniciarPartida() {
+function iniciarComDificuldade(chave) {
+  dificuldadeAtualKey = chave;
+  difConfig = CONFIG_DIFICULDADE[chave];
+
+  const textoDigitado = inputNome.value.trim();
+  nomePiloto = textoDigitado || 'PILOTO';
+  elHudPiloto.textContent = nomePiloto.toUpperCase();
+
   iniciarAudio();
   jogando = true;
   pontos = 0;
-  velocidadeBase = 9.8;
-  energiaDrs = 65;
+  velocidadeBase = difConfig.velInicial;
+  jogador.velLateral = difConfig.velLateral;
+  energiaDrs = 70;
   tremorTela = 0;
+  frames = 0;
   jogador.x = 189;
   rivais = [];
   baterias = [];
   particulas = [];
+
   telaInicio.classList.add('escondido');
   telaFim.classList.add('escondido');
-  loop();
+  requestAnimationFrame(loop);
 }
-
-document.getElementById('btnIniciar').addEventListener('click', iniciarPartida);
-document.getElementById('btnReiniciar').addEventListener('click', iniciarPartida);
 
 function loop() {
   if (!jogando) return;
@@ -335,8 +418,8 @@ function loop() {
   const drsAtivo = teclas.ArrowUp && energiaDrs > 0;
 
   if (drsAtivo) {
-    energiaDrs = Math.max(0, energiaDrs - 0.7);
-    pontos += 0.5;
+    energiaDrs = Math.max(0, energiaDrs - 0.65);
+    pontos += 0.35 * difConfig.multiplicadorPontos;
     elDrsStatus.textContent = 'DRS ATIVO 🔥';
     elDrsStatus.style.color = '#ffea00';
     criarParticula(
@@ -348,16 +431,16 @@ function loop() {
       12
     );
   } else {
-    energiaDrs = Math.min(100, energiaDrs + 0.05);
+    energiaDrs = Math.min(100, energiaDrs + 0.06);
     elDrsStatus.textContent = energiaDrs > 15 ? 'PRONTO' : 'RECARREGANDO';
     elDrsStatus.style.color = '#00e676';
   }
 
-  const velocidadeAtual = velocidadeBase + (drsAtivo ? 6.5 : 0);
+  const velocidadeAtual = velocidadeBase + (drsAtivo ? difConfig.drsBoost : 0);
   deslocamentoFaixa += velocidadeAtual;
 
   elPontos.textContent = Math.floor(pontos);
-  elVelocidade.textContent = `${Math.floor(230 + velocidadeAtual * 12)} km/h`;
+  elVelocidade.textContent = `${Math.floor(difConfig.kmhBase + velocidadeAtual * 10)} km/h`;
   elDrsBarra.style.width = `${energiaDrs}%`;
   atualizarSomMotor(velocidadeBase, drsAtivo);
 
@@ -373,14 +456,22 @@ function loop() {
   if (teclas.ArrowLeft && jogador.x > 52) jogador.x -= jogador.velLateral;
   if (teclas.ArrowRight && jogador.x < canvas.width - 52 - jogador.largura) jogador.x += jogador.velLateral;
 
-  // Spawn dinâmico e mais desafiador de rivais
-  const intervaloRival = Math.max(18, Math.floor(58 - velocidadeBase * 2.0));
+  // Spawn de rivais conforme a dificuldade
+  const intervaloRival = Math.max(
+    difConfig.spawnMinimo,
+    Math.floor(difConfig.spawnBase - (velocidadeBase - difConfig.velInicial) * 2.2)
+  );
+
   if (frames % intervaloRival === 0) {
     const posX = 54 + Math.random() * (canvas.width - 108 - 42);
     const pintura = pinturasRivais[Math.floor(Math.random() * pinturasRivais.length)];
-    // Alguns rivais ganham comportamento de mudar de faixa para complicar!
-    const direcaoLateral = Math.random() > 0.6 ? (Math.random() > 0.5 ? 0.8 : -0.8) : 0;
-    rivais.push({ x: posX, y: -90, largura: 42, altura: 84, pintura, velX: direcaoLateral, raspao: false });
+    let velX = 0;
+
+    if (Math.random() < difConfig.chanceMoverFaixa) {
+      velX = (Math.random() > 0.5 ? 1 : -1) * difConfig.velLateralRival;
+    }
+
+    rivais.push({ x: posX, y: -90, largura: 42, altura: 84, pintura, velX, raspao: false });
   }
 
   if (frames % 230 === 0) {
@@ -395,7 +486,7 @@ function loop() {
 
     if (colidiu(jogador, b)) {
       energiaDrs = Math.min(100, energiaDrs + 45);
-      pontos += 35;
+      pontos += Math.round(25 * difConfig.multiplicadorPontos);
       tocarEfeito('bateria');
       baterias.splice(i, 1);
       continue;
@@ -406,11 +497,12 @@ function loop() {
   for (let i = rivais.length - 1; i >= 0; i--) {
     const r = rivais[i];
     r.y += velocidadeAtual * 0.82;
-    
-    // Movimento lateral imprevisível de alguns rivais na pista
-    r.x += r.velX;
-    if (r.x < 52 || r.x > canvas.width - 52 - r.largura) {
-      r.velX *= -1;
+
+    if (r.velX !== 0) {
+      r.x += r.velX;
+      if (r.x < 52 || r.x > canvas.width - 52 - r.largura) {
+        r.velX *= -1;
+      }
     }
 
     desenharCarroPro(r.x, r.y, r.largura, r.altura, r.pintura, false, false);
@@ -419,7 +511,7 @@ function loop() {
     const distY = Math.abs(jogador.y - r.y);
     if (!r.raspao && distX < 56 && distY < 48) {
       r.raspao = true;
-      pontos += 25;
+      pontos += Math.round(15 * difConfig.multiplicadorPontos);
       for (let f = 0; f < 10; f++) {
         criarParticula(
           (jogador.x + r.x) / 2 + 21,
@@ -434,7 +526,7 @@ function loop() {
 
     if (colidiu(jogador, r)) {
       jogando = false;
-      tremorTela = 20;
+      tremorTela = 18;
       tocarEfeito('batida');
       atualizarSomMotor(0, false);
 
@@ -442,10 +534,10 @@ function loop() {
       if (pontuacaoFinal > recorde) {
         recorde = pontuacaoFinal;
         elRecorde.textContent = recorde;
-        localStorage.setItem('f1_hardcore_recorde', recorde);
+        localStorage.setItem('f1_grid_recorde', recorde);
       }
 
-      resumoFinal.textContent = `Você marcou ${pontuacaoFinal} pontos no modo Hard!`;
+      resumoFinal.textContent = `${nomePiloto} marcou ${pontuacaoFinal} pontos no modo ${difConfig.label}!`;
       telaFim.classList.remove('escondido');
       ctx.restore();
       return;
@@ -453,8 +545,8 @@ function loop() {
 
     if (r.y > canvas.height) {
       rivais.splice(i, 1);
-      pontos += 20;
-      velocidadeBase += 0.22; // Aceleração progressiva muito mais agressiva
+      pontos += Math.round(10 * difConfig.multiplicadorPontos);
+      velocidadeBase += difConfig.incrementoVel;
     }
   }
 
@@ -477,6 +569,7 @@ function loop() {
 }
 
 function desenharCenaInicial() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   desenharPista();
   desenharCarroPro(jogador.x, jogador.y, jogador.largura, jogador.altura, equipeAtual, true, false);
 }

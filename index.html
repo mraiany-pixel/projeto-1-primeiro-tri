@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RB F1 Hardcore GP</title>
+  <title>RB F1 GP — Grid & Dificuldades</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,50 +11,88 @@
     <header>
       <div class="logo-titulo">
         <span class="tag-rb">RB</span>
-        <h1>HARDCORE GP</h1>
+        <h1>F1 GP TELEMETRY</h1>
       </div>
       <button id="btnSom" title="Ligar/Desligar Som">🔊 ON</button>
     </header>
 
     <div class="hud">
+      <div class="stat">PILOTO<br><strong id="hudPiloto">PILOTO</strong></div>
       <div class="stat">PONTOS<br><strong id="pontos">0</strong></div>
-      <div class="stat destaque-vel">VELOCIDADE<br><strong id="velocidade">280 km/h</strong></div>
-      <div class="stat">RECORDE<br><strong id="recorde">0</strong></div>
+      <div class="stat destaque-vel">VELOCIDADE<br><strong id="velocidade">240 km/h</strong></div>
     </div>
 
-    <div class="drs-container">
-      <div class="drs-header">
-        <span>ENERGIA DRS (Segure ⬆️)</span>
-        <span id="drsStatus">PRONTO</span>
+    <div class="sub-hud">
+      <div class="drs-container">
+        <div class="drs-header">
+          <span>DRS (Segure ⬆️)</span>
+          <span id="drsStatus">PRONTO</span>
+        </div>
+        <div class="drs-barra-fundo">
+          <div id="drsBarra"></div>
+        </div>
       </div>
-      <div class="drs-barra-fundo">
-        <div id="drsBarra"></div>
+      <div class="recorde-box">
+        <span>RECORDE</span>
+        <strong id="recorde">0</strong>
       </div>
     </div>
 
     <div class="canvas-wrapper">
       <canvas id="pista" width="420" height="600"></canvas>
-      
-      <!-- Tela Inicial -->
+
+      <!-- Página Inicial / Grid de Largada -->
       <div id="telaInicio" class="overlay">
-        <div class="badge-pro">MODO EXTREMO</div>
-        <h2>ESCOLHA SUA PINTURA</h2>
+        <div class="badge-pro">BRIEFING DE PISTA</div>
+        <h2>GRID DE LARGADA</h2>
+
+        <div class="campo-nome">
+          <label for="inputNome">NOME DO PILOTO</label>
+          <input
+            type="text"
+            id="inputNome"
+            maxlength="14"
+            placeholder="Ex: Max, Senna, Gabriel..."
+            autocomplete="off"
+          >
+        </div>
+
+        <p class="secao-label">ESCOLHA O CHASSI</p>
         <div class="cores">
-          <button class="cor-btn ativo" data-equipe="rb" style="background: linear-gradient(135deg, #060b28 55%, #e10600 55%)" title="RB Racing"></button>
+          <button class="cor-btn ativo" data-equipe="rb" style="background: linear-gradient(135deg, #060b28 55%, #ff1744 55%)" title="RB Racing"></button>
           <button class="cor-btn" data-equipe="vcarb" style="background: linear-gradient(135deg, #1634cb 55%, #ffffff 55%)" title="VCARB"></button>
           <button class="cor-btn" data-equipe="ferrari" style="background: linear-gradient(135deg, #dc0000 65%, #ffeb3b 65%)" title="Scuderia"></button>
           <button class="cor-btn" data-equipe="neon" style="background: linear-gradient(135deg, #00e676 65%, #00e5ff 65%)" title="Neon GP"></button>
         </div>
-        <button id="btnIniciar" class="btn-principal">LARGAR NO MODO HARD 🏁</button>
-        <p class="dica">⬅️ ➡️ Desviar • ⬆️ DRS • Rivais mudam de faixa!</p>
+
+        <p class="secao-label">SELECIONE A DIFICULDADE E JOGUE</p>
+        <div class="dificuldades">
+          <button class="btn-dif facil" data-dif="facil">
+            <span>FÁCIL</span>
+            <small>Mais de boa</small>
+          </button>
+          <button class="btn-dif medio" data-dif="medio">
+            <span>MÉDIO</span>
+            <small>Mais difícil</small>
+          </button>
+          <button class="btn-dif dificil" data-dif="dificil">
+            <span>DIFÍCIL</span>
+            <small>Bastante difícil</small>
+          </button>
+        </div>
+
+        <p class="dica">⬅️ ➡️ Desviar • ⬆️ Ativar DRS • Passe raspando para ganhar pontos</p>
       </div>
 
-      <!-- Tela de Game Over -->
+      <!-- Tela de Fim de Jogo -->
       <div id="telaFim" class="overlay escondido">
-        <div class="badge-pro bandeira-vermelha">RED FLAG - BATIDA</div>
-        <h2 class="titulo-batida">FIM DE JOGO! 💥</h2>
+        <div class="badge-pro bandeira-vermelha">BANDEIRA VERMELHA</div>
+        <h2 class="titulo-batida">BATIDA NA PISTA! 💥</h2>
         <p id="resumoFinal">Você marcou 0 pontos</p>
-        <button id="btnReiniciar" class="btn-principal">TENTAR NOVAMENTE 🔄</button>
+        <div class="acoes-fim">
+          <button id="btnReiniciar" class="btn-principal">CORRER DE NOVO 🔄</button>
+          <button id="btnMenu" class="btn-secundario">PÁGINA INICIAL</button>
+        </div>
       </div>
     </div>
 
