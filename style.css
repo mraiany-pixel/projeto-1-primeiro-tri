@@ -2,12 +2,12 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   user-select: none;
 }
 
 body {
-  background: radial-gradient(circle at top, #121b3d, #050711);
+  background: radial-gradient(circle at top, #121c42, #050711);
   color: #ffffff;
   display: flex;
   justify-content: center;
@@ -169,8 +169,8 @@ canvas {
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(6, 10, 28, 0.93);
-  backdrop-filter: blur(5px);
+  background: rgba(5, 9, 24, 0.86);
+  backdrop-filter: blur(4px);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -181,6 +181,52 @@ canvas {
 
 .escondido {
   display: none;
+}
+
+.logo-grande {
+  margin-bottom: 26px;
+}
+
+.tag-grande {
+  display: inline-block;
+  background: linear-gradient(90deg, #ff1744, #ffea00);
+  color: #050711;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.logo-grande h2 {
+  font-size: 2.1rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  margin: 0;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+}
+
+.btn-jogar-grande {
+  background: linear-gradient(90deg, #ff1744, #ff4569);
+  color: #ffffff;
+  border: 2px solid rgba(255, 234, 0, 0.45);
+  padding: 16px 52px;
+  font-size: 1.35rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(255, 23, 68, 0.55);
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+
+.btn-jogar-grande:hover {
+  transform: scale(1.05);
+  box-shadow: 0 10px 34px rgba(255, 23, 68, 0.75);
 }
 
 .badge-pro {
@@ -200,7 +246,7 @@ canvas {
 }
 
 .overlay h2 {
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-style: italic;
   margin-bottom: 14px;
   letter-spacing: 1px;
@@ -323,10 +369,18 @@ canvas {
   box-shadow: 0 4px 14px rgba(255, 23, 68, 0.45);
 }
 
-.dica {
+.btn-link {
   margin-top: 14px;
-  font-size: 0.75rem;
+  background: none;
+  border: none;
   color: #8fa3d9;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-link:hover {
+  color: #ffffff;
 }
 
 .titulo-batida {
