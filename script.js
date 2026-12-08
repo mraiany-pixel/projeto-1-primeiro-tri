@@ -7,10 +7,14 @@ const elVelocidade = document.getElementById('velocidade');
 const elRecorde = document.getElementById('recorde');
 const elDrsBarra = document.getElementById('drsBarra');
 const elDrsStatus = document.getElementById('drsStatus');
+const badgeModoHud = document.getElementById('badgeModoHud');
 
 const inputNome = document.getElementById('inputNome');
+const saudacaoPiloto = document.getElementById('saudacaoPiloto');
+
 const telaJogar = document.getElementById('telaJogar');
-const telaSetup = document.getElementById('telaSetup');
+const telaNome = document.getElementById('telaNome');
+const telaDificuldade = document.getElementById('telaDificuldade');
 const telaFim = document.getElementById('telaFim');
 const resumoFinal = document.getElementById('resumoFinal');
 const btnSom = document.getElementById('btnSom');
@@ -19,48 +23,49 @@ const nomeSalvo = localStorage.getItem('f1_piloto_nome') || '';
 inputNome.value = nomeSalvo;
 elHudPiloto.textContent = (nomeSalvo || 'PILOTO').toUpperCase();
 
-let recorde = Number(localStorage.getItem('f1_grid_recorde')) || 0;
+let recorde = Number(localStorage.getItem('f1_pro_recorde')) || 0;
 elRecorde.textContent = recorde;
 
+// Balanceamento bem definido: Fácil (bem fácil), Médio (mediano), Difícil (bem difícil)
 const CONFIG_DIFICULDADE = {
   facil: {
     label: 'FÁCIL',
-    velInicial: 6.2,
-    incrementoVel: 0.08,
+    velInicial: 4.6,
+    incrementoVel: 0.04,
     velLateral: 8.5,
-    drsBoost: 4.0,
-    spawnBase: 86,
-    spawnMinimo: 42,
+    drsBoost: 3.5,
+    spawnBase: 105,
+    spawnMinimo: 62,
     chanceMoverFaixa: 0.0,
     velLateralRival: 0,
     multiplicadorPontos: 1,
-    kmhBase: 195
+    kmhBase: 175
   },
   medio: {
     label: 'MÉDIO',
-    velInicial: 9.2,
-    incrementoVel: 0.16,
-    velLateral: 9.5,
-    drsBoost: 5.5,
-    spawnBase: 62,
-    spawnMinimo: 25,
+    velInicial: 8.6,
+    incrementoVel: 0.14,
+    velLateral: 9.6,
+    drsBoost: 5.2,
+    spawnBase: 64,
+    spawnMinimo: 28,
     chanceMoverFaixa: 0.35,
-    velLateralRival: 0.85,
+    velLateralRival: 0.9,
     multiplicadorPontos: 1.5,
-    kmhBase: 225
+    kmhBase: 220
   },
   dificil: {
     label: 'DIFÍCIL',
-    velInicial: 12.2,
-    incrementoVel: 0.26,
-    velLateral: 10.8,
-    drsBoost: 7.0,
-    spawnBase: 44,
-    spawnMinimo: 16,
-    chanceMoverFaixa: 0.72,
-    velLateralRival: 1.75,
-    multiplicadorPontos: 2.2,
-    kmhBase: 255
+    velInicial: 13.8,
+    incrementoVel: 0.34,
+    velLateral: 11.4,
+    drsBoost: 7.5,
+    spawnBase: 36,
+    spawnMinimo: 13,
+    chanceMoverFaixa: 0.85,
+    velLateralRival: 2.35,
+    multiplicadorPontos: 2.5,
+    kmhBase: 275
   }
 };
 
@@ -106,7 +111,7 @@ function atualizarSomMotor(vel, drsLigado) {
     gainMotor.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
     return;
   }
-  const freqBase = 70 + vel * 10 + (drsLigado ? 55 : 0);
+  const freqBase = 68 + vel * 9.5 + (drsLigado ? 55 : 0);
   oscMotor.frequency.setTargetAtTime(freqBase, audioCtx.currentTime, 0.04);
   gainMotor.gain.setTargetAtTime(0.045, audioCtx.currentTime, 0.04);
 }
@@ -173,54 +178,83 @@ const pinturasRivais = [
   { base: '#ff9100', detalhe: '#ffffff', bico: '#111111', capacete: '#ffffff' }
 ];
 
-// Fluxo das telas iniciais
-document.getElementById('btnAbrirSetup').addEventListener('click', () => {
+// NAVEGAÇÃO ENTRE AS 3 PÁGINAS INICIAIS
+// Página 1 -> Página 2 (Nome)
+document.getElementById('btnIrNome').addEventListener('click', () => {
   telaJogar.classList.add('escondido');
-  telaSetup.classList.remove('escondido');
+  telaNome.classList.remove('escondido');
   inputNome.focus();
 });
 
-document.getElementById('btnVoltarInicio').addEventListener('click', () => {
-  telaSetup.classList.add('escondido');
+// Página 2 -> Página 1
+document.getElementById('btnVoltarJogar').addEventListener('click', () => {
+  telaNome.classList.add('escondido');
   telaJogar.classList.remove('escondido');
 });
 
-inputNome.addEventListener('input', () => {
+// Página 2 -> Página 3 (Fácil, Médio, Difícil)
+function avancarParaDificuldade() {
   const texto = inputNome.value.trim();
   nomePiloto = texto || 'PILOTO';
   elHudPiloto.textContent = nomePiloto.toUpperCase();
+  saudacaoPiloto.textContent = nomePiloto.toUpperCase();
   localStorage.setItem('f1_piloto_nome', texto);
+
+  telaNome.classList.add('escondido');
+  telaDificuldade.classList.remove('escondido');
+}
+
+document.getElementById('btnIrDificuldade').addEventListener('click', avancarParaDificuldade);
+
+inputNome.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    avancarParaDificuldade();
+  }
 });
 
+// Página 3 -> Página 2
+document.getElementById('btnVoltarNome').addEventListener('click', () => {
+  telaDificuldade.classList.add('escondido');
+  telaNome.classList.remove('escondido');
+  inputNome.focus();
+});
+
+// Seleção de carro na Página 2
 document.querySelectorAll('.cor-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.cor-btn').forEach((b) => b.classList.remove('ativo'));
     btn.classList.add('ativo');
     equipeAtual = equipes[btn.dataset.equipe];
-    if (!jogando) desenharCenaInicial();
   });
 });
 
+// Escolha da dificuldade na Página 3 -> Inicia o jogo
 document.querySelectorAll('.btn-dif').forEach((btn) => {
   btn.addEventListener('click', () => {
     iniciarComDificuldade(btn.dataset.dif);
   });
 });
 
+// Botões da tela de Fim de Jogo
 document.getElementById('btnReiniciar').addEventListener('click', () => {
   iniciarComDificuldade(dificuldadeAtualKey);
 });
 
-document.getElementById('btnMenuSetup').addEventListener('click', () => {
+document.getElementById('btnTrocarModo').addEventListener('click', () => {
   jogando = false;
   atualizarSomMotor(0, false);
   telaFim.classList.add('escondido');
-  telaSetup.classList.remove('escondido');
-  rivais = [];
-  baterias = [];
-  particulas = [];
-  jogador.x = 189;
-  desenharCenaInicial();
+  telaDificuldade.classList.remove('escondido');
+  resetarPistaVisual();
+});
+
+document.getElementById('btnInicioTotal').addEventListener('click', () => {
+  jogando = false;
+  atualizarSomMotor(0, false);
+  telaFim.classList.add('escondido');
+  telaJogar.classList.remove('escondido');
+  resetarPistaVisual();
 });
 
 // Controles
@@ -256,7 +290,7 @@ function criarParticula(x, y, cor, velX, velY, vida) {
 function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.save();
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
   ctx.beginPath();
   ctx.roundRect(x + 3, y + 6, w, h, 10);
   ctx.fill();
@@ -270,6 +304,17 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
     ctx.fill();
   }
 
+  // Suspensão
+  ctx.strokeStyle = '#181b22';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(x + 12, y + 20); ctx.lineTo(x - 2, y + 18);
+  ctx.moveTo(x + w - 12, y + 20); ctx.lineTo(x + w + 2, y + 18);
+  ctx.moveTo(x + 12, y + h - 20); ctx.lineTo(x - 2, y + h - 18);
+  ctx.moveTo(x + w - 12, y + h - 20); ctx.lineTo(x + w + 2, y + h - 18);
+  ctx.stroke();
+
+  // Pneus
   ctx.fillStyle = '#0b0d12';
   ctx.beginPath();
   ctx.roundRect(x - 5, y + 12, 8, 18, 2);
@@ -278,10 +323,14 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.roundRect(x + w - 3, y + h - 28, 9, 21, 2);
   ctx.fill();
 
+  // Faixa Pirelli vermelha
   ctx.fillStyle = '#ff1744';
   ctx.fillRect(x - 5, y + 20, 8, 2);
   ctx.fillRect(x + w - 3, y + 20, 8, 2);
+  ctx.fillRect(x - 6, y + h - 18, 9, 2);
+  ctx.fillRect(x + w - 3, y + h - 18, 9, 2);
 
+  // Asa Dianteira
   ctx.fillStyle = '#111318';
   ctx.beginPath();
   ctx.moveTo(x, y + 8);
@@ -296,6 +345,13 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.fillRect(x, y + 7, 4, 6);
   ctx.fillRect(x + w - 4, y + 7, 4, 6);
 
+  // Assoalho
+  ctx.fillStyle = '#12151c';
+  ctx.beginPath();
+  ctx.roundRect(x + 4, y + 26, w - 8, h - 38, 4);
+  ctx.fill();
+
+  // Chassi
   ctx.fillStyle = pintura.base;
   ctx.beginPath();
   ctx.moveTo(x + w / 2, y + 3);
@@ -308,6 +364,7 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.closePath();
   ctx.fill();
 
+  // Bico
   ctx.fillStyle = pintura.bico;
   ctx.beginPath();
   ctx.moveTo(x + w / 2, y + 3);
@@ -316,10 +373,12 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.closePath();
   ctx.fill();
 
+  // Detalhes laterais
   ctx.fillStyle = pintura.detalhe;
   ctx.fillRect(x + 7, y + 33, 3.5, 24);
   ctx.fillRect(x + w - 10.5, y + 33, 3.5, 24);
 
+  // Cockpit e capacete
   ctx.fillStyle = '#05070a';
   ctx.beginPath();
   ctx.ellipse(x + w / 2, y + 42, 6, 9, 0, 0, Math.PI * 2);
@@ -330,12 +389,14 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.arc(x + w / 2, y + 41, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
+  // Halo
   ctx.strokeStyle = '#252a36';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(x + w / 2, y + 42, 6.5, Math.PI, 0);
   ctx.stroke();
 
+  // Asa Traseira
   ctx.fillStyle = '#111318';
   const alturaAsa = drsAtivo && ehJogador ? 5 : 9;
   ctx.fillRect(x + 3, y + h - 10, w - 6, alturaAsa);
@@ -343,6 +404,7 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
   ctx.fillRect(x + 3, y + h - 10, 3, 10);
   ctx.fillRect(x + w - 6, y + h - 10, 3, 10);
 
+  // Luz traseira
   if (Math.floor(frames / 5) % 2 === 0) {
     ctx.fillStyle = '#ff1744';
     ctx.fillRect(x + w / 2 - 2, y + h - 2, 4, 3);
@@ -352,15 +414,23 @@ function desenharCarroPro(x, y, w, h, pintura, ehJogador, drsAtivo) {
 }
 
 function desenharPista(velAtual, drsAtivo) {
+  // Grama texturizada
   ctx.fillStyle = '#0e2e14';
   ctx.fillRect(0, 0, 34, canvas.height);
   ctx.fillRect(canvas.width - 34, 0, 34, canvas.height);
 
-  // Linha branca externa da pista
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  // Linha limite da pista
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
   ctx.fillRect(46, 0, 2, canvas.height);
   ctx.fillRect(canvas.width - 48, 0, 2, canvas.height);
 
+  // Marcas sutis de borracha no trilho dos carros
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+  ctx.fillRect(92, 0, 14, canvas.height);
+  ctx.fillRect(203, 0, 14, canvas.height);
+  ctx.fillRect(314, 0, 14, canvas.height);
+
+  // Zebras
   const hZebra = 30;
   for (let y = -hZebra * 2; y < canvas.height + hZebra * 2; y += hZebra) {
     const posY = y + (deslocamentoFaixa % (hZebra * 2));
@@ -370,6 +440,7 @@ function desenharPista(velAtual, drsAtivo) {
     ctx.fillRect(canvas.width - 46, posY, 12, hZebra);
   }
 
+  // Faixas centrais
   ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
   for (let y = -60; y < canvas.height + 60; y += 60) {
     const posY = y + (deslocamentoFaixa % 60);
@@ -377,10 +448,10 @@ function desenharPista(velAtual, drsAtivo) {
     ctx.fillRect(260, posY, 4, 28);
   }
 
-  // Linhas de velocidade em alta performance / DRS
+  // Linhas de velocidade
   if (jogando && (velAtual > 10.5 || drsAtivo)) {
     ctx.save();
-    ctx.strokeStyle = drsAtivo ? 'rgba(0, 229, 255, 0.28)' : 'rgba(255, 255, 255, 0.14)';
+    ctx.strokeStyle = drsAtivo ? 'rgba(0, 229, 255, 0.3)' : 'rgba(255, 255, 255, 0.15)';
     ctx.lineWidth = 2;
     for (let i = 0; i < 8; i++) {
       const lx = i < 4 ? 54 + i * 18 : canvas.width - 54 - (i - 4) * 18;
@@ -423,10 +494,7 @@ function colidiu(a, b) {
 function iniciarComDificuldade(chave) {
   dificuldadeAtualKey = chave;
   difConfig = CONFIG_DIFICULDADE[chave];
-
-  const textoDigitado = inputNome.value.trim();
-  nomePiloto = textoDigitado || 'PILOTO';
-  elHudPiloto.textContent = nomePiloto.toUpperCase();
+  badgeModoHud.textContent = difConfig.label;
 
   iniciarAudio();
   jogando = true;
@@ -442,7 +510,8 @@ function iniciarComDificuldade(chave) {
   particulas = [];
 
   telaJogar.classList.add('escondido');
-  telaSetup.classList.add('escondido');
+  telaNome.classList.add('escondido');
+  telaDificuldade.classList.add('escondido');
   telaFim.classList.add('escondido');
   requestAnimationFrame(loop);
 }
@@ -569,7 +638,7 @@ function loop() {
       if (pontuacaoFinal > recorde) {
         recorde = pontuacaoFinal;
         elRecorde.textContent = recorde;
-        localStorage.setItem('f1_grid_recorde', recorde);
+        localStorage.setItem('f1_pro_recorde', recorde);
       }
 
       resumoFinal.textContent = `${nomePiloto} marcou ${pontuacaoFinal} pontos no modo ${difConfig.label}!`;
@@ -603,10 +672,24 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-function desenharCenaInicial() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  desenharPista(0, false);
-  desenharCarroPro(jogador.x, jogador.y, jogador.largura, jogador.altura, equipeAtual, true, false);
+function resetarPistaVisual() {
+  rivais = [];
+  baterias = [];
+  particulas = [];
+  jogador.x = 189;
+  elVelocidade.textContent = '0 km/h';
 }
 
-desenharCenaInicial();
+// Animação suave da pista no fundo enquanto está nos menus
+function animarFundoMenu() {
+  if (!jogando) {
+    frames++;
+    deslocamentoFaixa += 3.5;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    desenharPista(0, false);
+    desenharCarroPro(jogador.x, jogador.y, jogador.largura, jogador.altura, equipeAtual, true, false);
+  }
+  requestAnimationFrame(animarFundoMenu);
+}
+
+animarFundoMenu();

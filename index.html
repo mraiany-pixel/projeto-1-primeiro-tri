@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RB F1 Pro GP</title>
+  <title>RB F1 World Championship</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,9 +11,10 @@
     <header>
       <div class="logo-titulo">
         <span class="tag-rb">RB</span>
-        <h1>F1 PRO GP</h1>
+        <h1>FORMULA PRO GP</h1>
       </div>
       <div class="header-acoes">
+        <span id="badgeModoHud" class="badge-modo">—</span>
         <button id="btnSom" title="Ligar/Desligar Som">🔊 ON</button>
       </div>
     </header>
@@ -21,13 +22,13 @@
     <div class="hud">
       <div class="stat">PILOTO<br><strong id="hudPiloto">PILOTO</strong></div>
       <div class="stat">PONTOS<br><strong id="pontos">0</strong></div>
-      <div class="stat destaque-vel">VELOCIDADE<br><strong id="velocidade">240 km/h</strong></div>
+      <div class="stat destaque-vel">VELOCIDADE<br><strong id="velocidade">0 km/h</strong></div>
     </div>
 
     <div class="sub-hud">
       <div class="drs-container">
         <div class="drs-header">
-          <span>DRS BOOST (Segure ⬆️)</span>
+          <span>DRS / ERS (Segure ⬆️)</span>
           <span id="drsStatus">PRONTO</span>
         </div>
         <div class="drs-barra-fundo">
@@ -43,22 +44,24 @@
     <div class="canvas-wrapper">
       <canvas id="pista" width="420" height="600"></canvas>
 
-      <!-- 1. Tela Inicial: Só Jogar -->
-      <div id="telaJogar" class="overlay">
-        <div class="logo-grande">
-          <span class="tag-grande">RB RACING</span>
-          <h2>APEX CIRCUIT</h2>
+      <!-- PÁGINA 1: TELA INICIAL (APENAS JOGAR) -->
+      <div id="telaJogar" class="overlay overlay-inicio">
+        <div class="faixa-topo-f1"></div>
+        <div class="hero-marca">
+          <div class="emblema-f1">F1 • PRO SERIES</div>
+          <h2>APEX GRAND PRIX</h2>
+          <div class="linha-divisoria"></div>
         </div>
-        <button id="btnAbrirSetup" class="btn-jogar-grande">JOGAR</button>
+        <button id="btnIrNome" class="btn-jogar-pro">JOGAR</button>
       </div>
 
-      <!-- 2. Tela de Configuração: Nome, Equipe e Dificuldade -->
-      <div id="telaSetup" class="overlay escondido">
-        <div class="badge-pro">CONFIGURAÇÃO DO PILOTO</div>
-        <h2>PRONTO PARA A LARGADA</h2>
+      <!-- PÁGINA 2: NOME DO JOGADOR E ESCOLHA DO CARRO -->
+      <div id="telaNome" class="overlay escondido">
+        <div class="etapa-indicador">ETAPA 1 DE 2</div>
+        <h2>IDENTIFICAÇÃO DO PILOTO</h2>
 
         <div class="campo-nome">
-          <label for="inputNome">SEU NOME DE PILOTO</label>
+          <label for="inputNome">NOME DO JOGADOR</label>
           <input
             type="text"
             id="inputNome"
@@ -68,7 +71,7 @@
           >
         </div>
 
-        <p class="secao-label">ESCOLHA O CARRO</p>
+        <p class="secao-label">ESCOLHA SEU CHASSI</p>
         <div class="cores">
           <button class="cor-btn ativo" data-equipe="rb" style="background: linear-gradient(135deg, #060b28 55%, #ff1744 55%)" title="RB Racing"></button>
           <button class="cor-btn" data-equipe="vcarb" style="background: linear-gradient(135deg, #1634cb 55%, #ffffff 55%)" title="VCARB"></button>
@@ -76,33 +79,33 @@
           <button class="cor-btn" data-equipe="neon" style="background: linear-gradient(135deg, #00e676 65%, #00e5ff 65%)" title="Neon GP"></button>
         </div>
 
-        <p class="secao-label">ESCOLHA A DIFICULDADE</p>
-        <div class="dificuldades">
-          <button class="btn-dif facil" data-dif="facil">
-            <span>FÁCIL</span>
-            <small>Mais de boa</small>
-          </button>
-          <button class="btn-dif medio" data-dif="medio">
-            <span>MÉDIO</span>
-            <small>Mais difícil</small>
-          </button>
-          <button class="btn-dif dificil" data-dif="dificil">
-            <span>DIFÍCIL</span>
-            <small>Bastante difícil</small>
-          </button>
-        </div>
-
-        <button id="btnVoltarInicio" class="btn-link">← Voltar</button>
+        <button id="btnIrDificuldade" class="btn-principal">CONTINUAR ➔</button>
+        <button id="btnVoltarJogar" class="btn-link">← Voltar</button>
       </div>
 
-      <!-- 3. Tela de Fim de Jogo -->
+      <!-- PÁGINA 3: SOMENTE FÁCIL, MÉDIO E DIFÍCIL -->
+      <div id="telaDificuldade" class="overlay escondido">
+        <div class="etapa-indicador">ETAPA 2 DE 2</div>
+        <h2 id="saudacaoPiloto">PILOTO</h2>
+
+        <div class="dificuldades-limpas">
+          <button class="btn-dif facil" data-dif="facil">Fácil</button>
+          <button class="btn-dif medio" data-dif="medio">Médio</button>
+          <button class="btn-dif dificil" data-dif="dificil">Difícil</button>
+        </div>
+
+        <button id="btnVoltarNome" class="btn-link">← Voltar</button>
+      </div>
+
+      <!-- TELA DE FIM DE CORRIDA -->
       <div id="telaFim" class="overlay escondido">
         <div class="badge-pro bandeira-vermelha">BANDEIRA VERMELHA</div>
         <h2 class="titulo-batida">BATIDA NA PISTA! 💥</h2>
         <p id="resumoFinal">Você marcou 0 pontos</p>
         <div class="acoes-fim">
           <button id="btnReiniciar" class="btn-principal">CORRER DE NOVO 🔄</button>
-          <button id="btnMenuSetup" class="btn-secundario">TROCAR NOME / MODO</button>
+          <button id="btnTrocarModo" class="btn-secundario">MUDAR DIFICULDADE</button>
+          <button id="btnInicioTotal" class="btn-link">Tela Inicial</button>
         </div>
       </div>
     </div>
